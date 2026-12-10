@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriftingPlanner &middot; Ziming Liu</title>
+<meta name="description" content="DriftingPlanner brings drifting generative models to autonomous driving: scene-isolated trajectory-set learning, one-step generation, and switchable driving styles without retraining.">
+<meta name="author" content="Ziming Liu">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ziming-liu.github.io/projects/drifting-planner/">
+<link rel="icon" href="../../teasers/1662551546796.jpeg" type="image/jpeg">
+<link rel="stylesheet" href="../../css/style.css">
+<script src="../../js/main.js" defer></script>
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="DriftingPlanner: Learning Trajectory Sets for One-Step Autonomous Driving with Drifting Generative Method">
+<meta property="og:description" content="Learn a whole trajectory set through attraction and repulsion during training; generate it in one pass at inference. 94.71 PDMS on NAVSIM and 95.66 Driving Score on Bench2Drive.">
+<meta property="og:url" content="https://ziming-liu.github.io/projects/drifting-planner/">
+<meta property="og:image" content="https://ziming-liu.github.io/projects/drifting-planner/figures/teaser.png">
+<meta property="og:image:alt" content="Drifting trajectory-set learning, decoder latency comparison, and four driving styles">
+</head>
+
+<body class="page--project">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="site-nav wrap" aria-label="Primary">
+    <a class="site-nav__brand" href="../../index.html">Ziming Liu</a>
+    <a href="../../index.html#news">News</a>
+    <a href="../../index.html#publications">Publications</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="project-hero">
+    <h1>DriftingPlanner: Learning Trajectory Sets for One-Step Autonomous Driving with Drifting Generative Method</h1>
+    <p class="project-hero__authors">
+      <a href="../../index.html">Ziming Liu</a><sup>1,*,&dagger;</sup> &middot;
+      Yizhan Qu<sup>1,2,*</sup> &middot;
+      Leichen Wang<sup>1</sup> &middot;
+      Hao Sun<sup>1</sup>
+    </p>
+    <p class="project-hero__meta">
+      <sup>1</sup>Bosch Research &middot; <sup>2</sup>Tongji University
+    </p>
+    <p class="project-hero__meta"><sup>*</sup>Equal contribution &middot; <sup>&dagger;</sup>Corresponding author</p>
+    <p class="project-hero__meta">Preprint &middot; 2026</p>
+    <ul class="linklist">
+      <li><a href="https://arxiv.org/abs/2611.01283" rel="noopener">arXiv</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#driving-styles">Driving styles</a></li>
+      <li><a href="#bibtex">BibTeX</a></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="overview-title">
+    <h2 id="overview-title">Bringing Drifting Generative Models to Driving</h2>
+    <div class="prose">
+      <p><strong>DriftingPlanner learns a whole set of driving trajectories through attraction and
+        repulsion, then generates that set in one decoder pass.</strong> The drifting field attracts
+        each candidate toward same-scene ground-truth trajectories and repels it from the other
+        generated candidates. These interactions define training targets, not an iterative process
+        that must run at deployment.</p>
+      <p>This adapts drifting generative modeling to a distinctive planning problem: each driving scene
+        has its own road layout and traffic state, but usually only one logged expert trajectory.
+        Scene-isolated drifting supervises every generated candidate without winner-takes-all
+        assignment or a direct regression loss to ground-truth coordinates.</p>
+    </div>
+    <ul class="highlights">
+      <li><strong>One-pass generation.</strong> The primary NAVSIM planner decodes 64 candidate trajectories
+        together, with no inference-time drifting field or iterative denoising.</li>
+      <li><strong>94.71 PDM Score on NAVSIM</strong> with camera-only input; <strong>95.66 Driving Score
+        and 86.36% success rate on Bench2Drive</strong> with camera and LiDAR input.</li>
+      <li><strong>Four driving styles from one checkpoint.</strong> Change the selection criterion,
+        not the generator weights, to favor progress, safety-related scores, or comfort.</li>
+    </ul>
+    <figure class="figure mt-lg">
+      <a href="figures/teaser.png">
+        <img src="figures/teaser.png" width="2200" height="1034"
+          alt="WTA trains one winning trajectory; drifting trains all candidates through attraction and repulsion. A latency plot compares decoder paradigms, and a radar chart compares four driving styles">
+      </a>
+      <figcaption>Left: from winner-only regression to trajectory-set supervision. Middle: matched-decoder
+        results, where drifting reaches 94.62 PDMS at 0.60 ms decoder latency. Right: four selection
+        preferences applied to one trained planner. Decoder latency excludes perception and scoring.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="method" aria-labelledby="method-title">
+    <h2 id="method-title">Learn the Set During Training, Generate Once at Inference</h2>
+    <figure class="figure">
+      <a href="figures/overview.png">
+        <img src="figures/overview.png" width="2400" height="746" loading="lazy"
+          alt="Scene features condition a generator whose outputs receive detached attraction-repulsion targets from ground-truth and generated trajectories within the same scene">
+      </a>
+      <figcaption>The scene-local drifting field is used only to construct training targets.
+        The diagram illustrates the latent-code variant; the primary NAVSIM planner uses 64 learned
+        queries. A separately supervised scorer selects the trajectory for execution.</figcaption>
+    </figure>
+    <div class="prose mt-md">
+      <h3>Why Scene Isolation Matters</h3>
+      <p>Pooling trajectories across a mini-batch would mix incompatible road layouts and traffic states.
+        DriftingPlanner instead constructs a separate attraction&ndash;repulsion field for each scene.
+        Ground-truth trajectories provide the positive samples; the other generated trajectories of
+        that scene provide the negatives. A candidate never repels itself.</p>
+
+      <h3>A Target for Every Generated Trajectory</h3>
+      <p>Winner-takes-all regression assigns the logged trajectory to the closest prediction.
+        Drifting instead gives each normalized trajectory x a detached target displaced by its
+        scene-local field V:</p>
+      <p>L<sub>drift</sub> = mean ||x &minus; stopgrad(x + &eta;V)||<sup>2</sup>.</p>
+      <p>Gradients pass through the generated x, not through the field or the target. Recomputing these
+        targets during training teaches the generator to follow attraction toward the expert and
+        repulsion between candidates. There is no discrete winner mask and no additional direct
+        regression loss to ground-truth coordinates. The local analysis explains how nearby
+        trajectories separate; it is not a global convergence or safety guarantee.</p>
+
+      <h3>One Decoder Pass, Then Selection</h3>
+      <p>At deployment, the scene encoder runs once and all candidate trajectories are decoded in a
+        single batched forward pass. No drifting field, sample-update loop, or test-time gradient
+        computation is needed. A kinematics-aware scorer ranks the candidates using predicted driving
+        metrics from LQR-tracked rollouts. Perception, rollout, and scoring still contribute to the
+        full planning latency.</p>
+
+      <h3>Multiple Speed Profiles from Existing Logs</h3>
+      <p>The primary NAVSIM planner uses two groups of 32 queries. One group learns from the logged
+        4.0-second trajectory; the other uses a 5.0-second trajectory resampled for execution over
+        4 seconds. The groups have separate scene-local fields. These derived positives add
+        speed-profile supervision without collecting extra expert trajectories, but time rescaling
+        changes interactions with traffic and does not guarantee that every candidate is safe.</p>
+    </div>
+  </section>
+
+  <section class="section" id="results" aria-labelledby="results-title">
+    <h2 id="results-title">Benchmark Results</h2>
+    <div class="prose">
+      <h3>NAVSIM</h3>
+      <p>Selected results on the 12,146-scene <code>navtest</code> split. Both rows use camera-only input.
+        DriftingPlanner uses the Safety selection criterion and improves PDMS by 1.03 over the
+        reproduced DrivoR baseline. The backbones differ; the controlled decoder comparison below
+        separates the effect of the training objective.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">NAVSIM navtest: higher is better for all reported metrics</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">PDMS</th><th scope="col">NC</th><th scope="col">DAC</th><th scope="col">TTC</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>DrivoR (reproduced)</td><td>93.68</td><td>98.37</td><td>97.98</td><td>94.64</td></tr>
+          <tr class="row-ours"><td>DriftingPlanner</td><td>94.71</td><td>98.79</td><td>99.31</td><td>96.82</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose mt-md">
+      <p>NC: no-at-fault collision; DAC: drivable area compliance; TTC: time-to-collision score.</p>
+      <h3>Closed-loop Bench2Drive</h3>
+      <p>Evaluation on all 220 official CARLA routes. Both methods below use cameras and LiDAR.
+        The Bench2Drive implementation uses a TransFuser backbone and a single query, rather than
+        the 64-query NAVSIM configuration.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Bench2Drive: Driving Score and success rate on 220 closed-loop routes</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Driving Score</th><th scope="col">Success rate (%)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>OccWAM</td><td>90.45</td><td>77.27</td></tr>
+          <tr class="row-ours"><td>DriftingPlanner</td><td>95.66</td><td>86.36</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="decoders-title">
+    <h2 id="decoders-title">One-Step Generation versus Iterative Sampling</h2>
+    <div class="prose">
+      <p>Selected configurations with shared perception and scorer design, 64 candidates, and the same
+        training labels. MeanFlow and MeanFuser retain their own input representations and priors.
+        These matched-decoder results are separate from the primary planner results above.</p>
+      <p>Latency is the median <strong>decoder-only</strong> time over 200 iterations on a B300 GPU
+        at batch size 1, excluding the backbone and scorer. Drifting takes 0.60 ms versus 25.05 ms
+        for 32-step flow matching: about 42 times faster decoding, not a 42-fold full-system speedup.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Decoder comparison: navtest PDMS, two-stage navhard EPDMS, and decoder-only latency</caption>
+        <thead>
+          <tr><th scope="col">Decoder</th><th scope="col">Steps</th><th scope="col">PDMS</th><th scope="col">EPDMS</th><th scope="col">Decoder (ms)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>L1 regression (WTA)</td><td>1</td><td>93.44</td><td>32.97</td><td>0.60</td></tr>
+          <tr><td>DDIM</td><td>32</td><td>92.53</td><td>32.01</td><td>35.36</td></tr>
+          <tr><td>DDPM</td><td>16</td><td>93.99</td><td>31.21</td><td>22.27</td></tr>
+          <tr><td>Flow matching</td><td>32</td><td>94.10</td><td>30.04</td><td>25.05</td></tr>
+          <tr><td>MeanFlow</td><td>1</td><td>93.33</td><td>30.42</td><td>0.46</td></tr>
+          <tr><td>MeanFuser</td><td>1</td><td>93.86</td><td>31.48</td><td>0.73</td></tr>
+          <tr class="row-ours"><td>Drifting</td><td>1</td><td>94.62</td><td>35.32</td><td>0.60</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose mt-md">
+      <p>PDMS is evaluated on <code>navtest</code>; EPDMS here is the two-stage score on
+        <code>navhard</code>. MeanFlow has the lowest decoder latency in this comparison;
+        drifting has the highest PDMS and EPDMS.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="sets-title">
+    <h2 id="sets-title">Beyond the Best Trajectory: Quality of the Whole Set</h2>
+    <div class="prose">
+      <p>A scorer can select a good trajectory even when many other candidates are poor. To inspect
+        the generated set itself, every candidate is evaluated without a learned scorer. Across
+        <code>navtest</code>, drifting raises the mean fast PDMS of the 64-candidate pool from
+        79.74 to 81.54, while DrivoR retains the higher oracle score (99.26 versus 98.46).
+        Different backbones prevent attributing this comparison to the loss alone.</p>
+    </div>
+    <div class="figure-grid">
+      <figure class="figure">
+        <a href="figures/trajectory-set-wta.png">
+          <img src="figures/trajectory-set-wta.png" width="1001" height="1310" loading="lazy"
+            alt="DrivoR WTA trajectory set in one NAVSIM scene, with many candidates leaving the lane or intersecting another vehicle">
+        </a>
+        <figcaption>DrivoR: scene-level pool mean PDMS 7.2.</figcaption>
+      </figure>
+      <figure class="figure">
+        <a href="figures/trajectory-set-drifting.png">
+          <img src="figures/trajectory-set-drifting.png" width="1001" height="1310" loading="lazy"
+            alt="Drifting trajectory set in the same scene, with candidates concentrated along the lane beside the other vehicle">
+        </a>
+        <figcaption>Drifting: scene-level pool mean PDMS 84.4.</figcaption>
+      </figure>
+    </div>
+    <div class="prose mt-md">
+      <p>Both planners select a trajectory scoring 100 in this example. Thin lines and boxes show all
+        64 tracked trajectories and their final ego footprints; the thick line is the selected
+        trajectory. These scene-level scores use the official evaluator. The scene was selected
+        to illustrate the pool-quality gap and is not representative of average behavior.</p>
+    </div>
+  </section>
+
+  <section class="section" id="driving-styles" aria-labelledby="styles-title">
+    <h2 id="styles-title">Switch Driving Styles without Retraining</h2>
+    <div class="prose">
+      <p>The same checkpoint produces the same 64 candidates for all four styles. Only the selection
+        criterion changes. Progress favors ego progress; Safety emphasizes safety-related sub-scores;
+        Balanced and Comfort additionally penalize jerk and lateral acceleration.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Four driving styles on navtest: NAVSIM v1 PDMS, TTC and progress; NAVSIM v2 extended comfort</caption>
+        <thead>
+          <tr><th scope="col">Style</th><th scope="col">PDMS</th><th scope="col">TTC</th><th scope="col">Ego progress</th><th scope="col">Extended comfort</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Progress</td><td>94.26</td><td>95.30</td><td>92.80</td><td>36.63</td></tr>
+          <tr class="row-ours"><td>Safety</td><td>94.71</td><td>96.82</td><td>91.96</td><td>39.13</td></tr>
+          <tr><td>Balanced</td><td>94.00</td><td>96.28</td><td>90.57</td><td>61.44</td></tr>
+          <tr><td>Comfort</td><td>93.34</td><td>96.63</td><td>88.76</td><td>64.79</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose mt-md">
+      <p>All rows use <code>navtest</code>. PDMS, TTC, and ego progress are NAVSIM v1 metrics;
+        extended comfort is a NAVSIM v2 metric. Higher values are better. The style names describe
+        selection preferences, not formal safety guarantees.</p>
+    </div>
+  </section>
+
+  <section class="section" id="bibtex" aria-labelledby="bibtex-title">
+    <h2 id="bibtex-title">BibTeX</h2>
+    <div class="prose">
+      <details class="bibtex" open>
+        <summary>BibTeX</summary>
+<pre><code>@misc{liu2026driftingplanner,
+  title         = {DriftingPlanner: Learning Trajectory Sets for One-Step Autonomous Driving with Drifting Generative Method},
+  author        = {Liu, Ziming and Qu, Yizhan and Wang, Leichen and Sun, Hao},
+  year          = {2026},
+  eprint        = {2611.01283},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.01283}
+}</code></pre>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer wrap">
+  <p>&copy; <span id="year">2026</span> Ziming Liu</p>
+  <p><a href="../../index.html#publications">All publications</a></p>
+</footer>
+
+</body>
+</html>
