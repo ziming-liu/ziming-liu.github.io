@@ -198,6 +198,11 @@ a:focus-visible {
   padding-block: 0.75rem;
 }
 
+.site-nav__logo {
+  width: 140px;
+  flex-shrink: 0;
+}
+
 .site-nav__brand {
   font-weight: 700;
   color: var(--text);
@@ -556,6 +561,10 @@ a:focus-visible {
   margin: 0 0 0.35em;
 }
 
+.project-hero__meta--prominent {
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+}
+
 .project-hero .linklist {
   justify-content: center;
 }
@@ -568,6 +577,69 @@ a:focus-visible {
   max-width: var(--measure);
   margin-inline: auto;
   text-wrap: pretty;
+}
+
+.recognition-card {
+  max-width: 42rem;
+  margin: 1.25rem auto 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-top: 3px solid #0a66c2;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.recognition-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+
+.recognition-card__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.recognition-card__label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.recognition-card__image {
+  display: block;
+  padding: 0.75rem;
+  background: #ffffff;
+}
+
+.recognition-card__image:focus-visible {
+  outline-color: #0a66c2;
+  outline-offset: -4px;
+}
+
+.recognition-card__image img {
+  display: block;
+  width: 100%;
+  max-width: 617px;
+  margin-inline: auto;
+}
+
+.recognition-card__caption {
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+
+.recognition-card__caption .linklist {
+  justify-content: flex-end;
+  margin: 0;
 }
 
 .figure {

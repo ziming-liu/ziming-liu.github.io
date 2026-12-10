@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bosch Research End-to-End Driving Solution &middot; Ziming Liu</title>
+  <meta name="description"
+    content="Bosch Research's Hierarchical Driving Planner: flow matching, pose-conditioned temporal learning, collision-aware refinement, and proactive lane changes, with a real-vehicle demo and selected H1/H2 experiments.">
+  <meta name="author" content="Ziming Liu, Qinghong Sun, Yiqin Xu, Leichen Wang, Xingtao Hu, Hao Sun">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ziming-liu.github.io/projects/boschresearch-e2edemo/">
+  <link rel="icon" href="../../teasers/1662551546796.jpeg" type="image/jpeg">
+  <link rel="stylesheet" href="../../css/style.css">
+  <script src="../../js/main.js" defer></script>
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bosch Research: End-to-End Driving Solution">
+  <meta property="og:description"
+    content="Four-level hierarchical planning: foundation trajectory generation and temporal learning, followed by collision-aware and navigation-guided refinement.">
+  <meta property="og:url" content="https://ziming-liu.github.io/projects/boschresearch-e2edemo/">
+  <meta property="og:image" content="https://ziming-liu.github.io/projects/boschresearch-e2edemo/demo-poster.jpg">
+  <meta property="og:image:alt"
+    content="Bosch Research driving demo with a forward road view, an in-cabin view, and a trajectory overlay">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="page--project">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="site-nav wrap" aria-label="Primary">
+      <img class="site-nav__logo" src="bosch-english-rgb2.jpeg" width="435" height="156"
+        alt="Bosch - Invented for life">
+      <a class="site-nav__brand" href="../../index.html">Ziming Liu</a>
+      <a href="../../index.html#news">News</a>
+      <a href="../../index.html#demos">Demos</a>
+      <a href="../../index.html#publications">Publications</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap">
+
+    <section class="project-hero">
+      <p class="project-hero__meta project-hero__meta--prominent">Bosch Research &middot; 2026</p>
+      <h1>End-to-End Driving Solution</h1>
+      <p class="project-hero__meta project-hero__meta--prominent">Bosch Research Autonomous Driving Team (RIX3 team)</p>
+      <p class="project-hero__meta">Technical report will be released soon.</p>
+      <ul class="linklist">
+        <li><a href="#team">Team &amp; contributions</a></li>
+        <li><a href="#demo">Watch demo</a></li>
+        <li><a href="#recognition">Leadership recognition</a></li>
+        <li><a href="#approach">Model overview</a></li>
+        <li><a href="#results">Experimental results</a></li>
+        <li><a href="#scenes">Driving scenes</a></li>
+      </ul>
+    </section>
+
+    <section class="section" id="team" aria-labelledby="team-title">
+      <h2 id="team-title">Team &amp; Contributions</h2>
+      <ul class="highlights">
+        <li><strong>Ziming Liu</strong> &mdash; Foundation-model pretraining for end-to-end driving.</li>
+        <li><strong>Qinghong Sun</strong> &mdash; Post-training for interaction with dynamic objects and static map
+          elements.</li>
+        <li><strong>Yiqin Xu</strong> &mdash; Post-training for navigation-guided autonomous lane changes.</li>
+        <li><strong>Yizhan Qu</strong> &mdash; Dataset building.
+          Post-training for
+          traffic light ability.</li>
+        <li><strong>Leichen Wang</strong> &mdash; System, platform, benchmarking, and testing.</li>
+        <li><strong>Xingtao Hu, Junqi Liu</strong> &mdash; Deployment and testing.</li>
+        <li><strong>Hao Sun</strong> &mdash; Team lead.</li>
+      </ul>
+      <p class="prose">Ziming, Qinghong, and Yiqin share responsibility for model training, dataset building
+        and
+        benchmarking. Yizhan Qu, Junqi Liu finished their tasks during the internship at Bosch Research, Shanghai.</p>
+    </section>
+
+    <section class="section" id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Real-Vehicle Demo</h2>
+      <figure class="figure">
+        <video controls playsinline preload="none" width="1280" height="720" poster="demo-poster.jpg"
+          aria-label="Bosch Research real-vehicle end-to-end driving demonstration" aria-describedby="demo-caption">
+          <source src="CRDemoVIDMedia1-from10s-720p30.webm" type='video/webm; codecs="vp9, opus"'>
+          <!-- H.264/MP3 fallback also preserves audio in the VS Code browser. -->
+          <source src="demo-compatible.mp4" type='video/mp4; codecs="avc1.64001f, mp4a.6B"'>
+          Your browser does not support embedded video.
+          <a href="CRDemoVIDMedia1-from10s-720p30.webm">Open the video</a>.
+        </video>
+        <figcaption id="demo-caption">
+          Urban driving with forward-facing road footage, an in-cabin view, and a predicted-trajectory overlay.
+          The selected scenes show interactions with surrounding traffic and driving through urban intersections.
+        </figcaption>
+      </figure>
+      <div class="prose mt-md">
+        <p>Bosch Research's camera-only solution uses the <strong>Hierarchical Driving Planner (HDP)</strong>.
+          A flow-matching trajectory proposal is refined through temporal context learning, collision-aware
+          lane keeping, and navigation-guided proactive lane changes. The video shows the real-vehicle
+          demonstration; the model and selected experiments are described below.</p>
+        <p>The footage presents selected scenes from a research demonstration, not an aggregate safety or
+          performance evaluation.</p>
+      </div>
+    </section>
+
+    <section class="section" id="recognition" aria-labelledby="recognition-title">
+      <h2 id="recognition-title">Recognition from Bosch Research Leadership</h2>
+      <figure class="recognition-card">
+        <div class="recognition-card__header">
+          <span class="recognition-card__brand">
+            <img src="../../icons/linkedin.png" width="28" height="28" alt="">
+            LinkedIn
+          </span>
+          <span class="recognition-card__label">Post excerpt</span>
+        </div>
+        <a class="recognition-card__image" href="boschVPlinkdin.png"
+          aria-label="Enlarge the screenshot of Michael Kessler's LinkedIn post">
+          <img src="boschVPlinkdin.png" width="617" height="330" loading="lazy"
+            alt="Michael Kessler, Executive Vice President, Bosch Research, highlights the China team's single-stage end-to-end AI and world action model demonstration in a real test vehicle.">
+        </a>
+        <figcaption class="recognition-card__caption">
+          <ul class="linklist">
+            <li><a href="https://lnkd.in/p/gBA-w8y2">View original post</a></li>
+          </ul>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="approach" aria-labelledby="approach-title">
+      <h2 id="approach-title">Hierarchical Driving Planner</h2>
+      <div class="prose">
+        <p><strong>Learn general driving behavior from trajectory data, then add specialized capabilities
+            without retraining the upstream planners.</strong> HDP separates two foundation-pretraining stages
+          from collision-aware and navigation-guided refinement. This lets trajectory generation and temporal
+          reasoning use the full trajectory corpus, while costly object, road-boundary, and maneuver
+          annotations supervise only the stages that need them.</p>
+        <p>A shared visual front end converts multi-camera observations into bird's-eye-view (BEV) features
+          through depth-aware view transformation. Each planning level combines its own scene encoding
+          with an SD-map navigation path and ego motion state. Camera-only refers to scene sensing;
+          navigation and ego-state inputs are also used.</p>
+      </div>
+      <figure class="figure mt-md">
+        <a href="hierarchical-planner.png">
+          <img src="hierarchical-planner.png" width="2401" height="779" loading="lazy"
+            alt="HDP architecture: H1 flow matching and H2 temporal learning form the foundation; H3 learns collision-aware lane keeping and H4 adds proactive lane changes, with scene and motion context supplied to each level">
+        </a>
+        <figcaption>
+          Four sequential planning levels pass predicted trajectories to the next level for re-encoding.
+          H2 uses observation history but passes only its current-frame prediction onward.
+          The dashed object and road-geometry input supervises H3 during training only; H4 also receives
+          lane-change intent and the target-lane centerline at inference.
+        </figcaption>
+      </figure>
+      <div class="prose mt-lg">
+        <h3>H1: Flow-Matching Trajectory Generation</h3>
+        <p>H1 learns a scene-conditioned trajectory distribution from the full demonstration corpus.
+          Training interpolates between expert trajectories and Gaussian noise and supervises a flow field.
+          At inference, numerical integration transports a noise sample toward a trajectory proposal.
+          This is iterative flow sampling, not a one-step terminal-trajectory predictor.</p>
+
+        <h3>H2: Pose-Conditioned Temporal Context</h3>
+        <p>A plausible trajectory at one instant can still disagree with the next prediction. H2 refines
+          H1's proposals using observation history, with relative ego pose and elapsed time entering both
+          attention scores and value aggregation. Its causal mask operates across observation frames,
+          not across future waypoints.</p>
+        <p>Temporal interaction alternates with scene-context attention local to each observation, so
+          historical BEV features do not need to be warped into the current frame. Cached attention keys
+          and values let streaming inference process the new observation without re-encoding the full
+          history. H2 is pretrained on trajectory-labeled clips, without requiring collision annotations.</p>
+
+        <h3>H3: Collision-Aware Lane Keeping</h3>
+        <p>Temporal consistency alone cannot prevent a trajectory from overlapping another vehicle or
+          crossing a road boundary. H3 combines imitation with explicit geometric collision losses:
+          dynamic penalties compare predicted vehicle footprints with time-aligned object footprints;
+          static penalties use signed distances to road edges and solid lane lines. Crossable dashed
+          lines are excluded from the static penalty.</p>
+        <p>These losses train the refiner on the appropriately annotated subset. Object tracks and
+          boundary annotations are training supervision, not oracle inputs at deployment. Collision
+          avoidance is learned in the network rather than obtained by optimizing these losses online.</p>
+
+        <h3>H4: Navigation-Guided Proactive Lane Changes</h3>
+        <p>Remaining in the current lane can be locally appropriate yet incompatible with an upcoming turn.
+          H4 receives a navigation lane-change signal and a target-lane centerline, in addition to the
+          upstream trajectory and scene context. Maneuver demonstrations teach it to prepare the required
+          lane before the intersection, rather than postpone the lane change until the turn.</p>
+
+        <h3>Stage-Wise Training</h3>
+        <p>H1 and H2 are pretrained in separate stages on the full trajectory corpus. H3 and H4 then learn
+          from their collision-annotated and navigation-annotated subsets. Every later stage freezes the
+          shared visual backbone and all earlier planning levels, updating only the new refiner.
+          This preserves upstream functions, but does not by itself guarantee the safety properties
+          of the final refined trajectory.</p>
+      </div>
+    </section>
+
+    <section class="section" id="results" aria-labelledby="results-title">
+      <h2 id="results-title">Experimental Results: Foundation Planning</h2>
+      <div class="prose">
+        <p>Two studies on an in-house driving dataset evaluate flow-matching trajectory generation (H1)
+          and temporal context learning (H2). These are component-level results, not evaluation scores
+          for the complete H1&ndash;H4 hierarchy or the real-vehicle demonstration.</p>
+        <p>The studies report different H1 baselines, so comparisons should be made within each table.
+          Rule-aware scores follow the in-house evaluator, not an external benchmark protocol.</p>
+        <h3 id="generation-quality-title">H1: Flow Matching vs. One-Shot Regression</h3>
+        <p>Both models are trained and evaluated under identical settings within this comparison.</p>
+      </div>
+      <div class="table-wrap" role="region" aria-labelledby="generation-quality-title" tabindex="0">
+        <table class="data-table" id="generation-quality">
+          <caption>Selected rule-aware components and aggregate PDMS. Higher is better.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">One-shot</th>
+              <th scope="col">Flow matching</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">NC</th>
+              <td>0.9311</td>
+              <td><strong>0.9435</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">DAC</th>
+              <td>0.9612</td>
+              <td><strong>0.9705</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">TTC</th>
+              <td>0.6918</td>
+              <td><strong>0.7055</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Comfort</th>
+              <td>0.9959</td>
+              <td><strong>0.9998</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">LK</th>
+              <td><strong>0.9149</strong></td>
+              <td>0.9067</td>
+            </tr>
+            <tr>
+              <th scope="row">PDMS</th>
+              <td>0.7892</td>
+              <td><strong>0.8094</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose mt-md">
+        <p>Flow matching raises PDMS from 0.7892 to 0.8094, with higher NC, DAC, and TTC scores.
+          The improvement is not uniform: LK decreases from 0.9149 to 0.9067.</p>
+        <h3 id="temporal-quality-title">H2: Learning from Temporal Context</h3>
+        <p>This study compares the pretrained H1 flow-matching model with H2 temporal refinement.
+          H2 learns from trajectory supervision without a collision objective.</p>
+      </div>
+      <div class="table-wrap" role="region" aria-labelledby="temporal-quality-title" tabindex="0">
+        <table class="data-table" id="temporal-quality">
+          <caption>Selected accuracy, temporal, and rule-aware metrics.
+            &darr; lower is better; &uarr; higher is better.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">H1</th>
+              <th scope="col">H2 (temporal)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">ADE &darr;</th>
+              <td>1.4686</td>
+              <td><strong>1.3496</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">FDE &darr;</th>
+              <td>3.7060</td>
+              <td><strong>3.2927</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">TPC &darr;</th>
+              <td>1.4687</td>
+              <td><strong>1.1885</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">PlanJerk &darr;</th>
+              <td>0.8455</td>
+              <td><strong>0.7802</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">TTC &uarr;</th>
+              <td><strong>0.6945</strong></td>
+              <td>0.6832</td>
+            </tr>
+            <tr>
+              <th scope="row">Comfort &uarr;</th>
+              <td><strong>0.9878</strong></td>
+              <td>0.9778</td>
+            </tr>
+            <tr>
+              <th scope="row">PDMS &uarr;</th>
+              <td><strong>0.7853</strong></td>
+              <td>0.7793</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose mt-md">
+        <p>ADE and FDE measure displacement error. TPC measures agreement between trajectories predicted
+          at adjacent frames; PlanJerk measures smoothness within a single predicted trajectory.</p>
+        <p>Temporal learning reduces displacement error and lowers TPC by 19.1%, from 1.4687 to 1.1885.
+          PlanJerk also decreases. The PDMS, TTC, and Comfort scores are lower after H2 in this
+          comparison, so better temporal consistency does not imply a uniform improvement in
+          rule-aware planning scores.</p>
+      </div>
+    </section>
+
+    <section class="section" id="scenes" aria-labelledby="scenes-title">
+      <h2 id="scenes-title">Driving Scenes</h2>
+      <div class="figure-grid">
+        <figure class="figure">
+          <a href="demo-poster.jpg">
+            <img src="demo-poster.jpg" width="1280" height="720" loading="lazy"
+              alt="Forward road and cabin views with a cyclist ahead, parked vehicles, and a bus">
+          </a>
+          <figcaption><strong>Mixed traffic.</strong> Sharing an urban road with cyclists and larger vehicles.
+          </figcaption>
+        </figure>
+        <figure class="figure">
+          <a href="narrow-road.jpg">
+            <img src="narrow-road.jpg" width="960" height="540" loading="lazy"
+              alt="Urban roadway with cyclists ahead and parked two-wheelers along the roadside">
+          </a>
+          <figcaption><strong>Narrow roads.</strong> Roadside parking and nearby two-wheeler traffic.</figcaption>
+        </figure>
+        <figure class="figure">
+          <a href="intersection.jpg">
+            <img src="intersection.jpg" width="960" height="540" loading="lazy"
+              alt="Approach to a signalized urban intersection with surrounding vehicles and a trajectory overlay">
+          </a>
+          <figcaption><strong>Intersections.</strong> Traffic lights and surrounding vehicles at an urban junction.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>&copy; <span id="year">2026</span> Ziming Liu</p>
+    <p><a href="../../index.html#demos">All demos</a></p>
+  </footer>
+
+</body>
+
+</html>
