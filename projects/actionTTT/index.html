@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ActionTTT &middot; Ziming Liu</title>
+<meta name="description" content="ActionTTT: efficient test-time training driven by physically grounded self-supervised losses. One lightweight-head update before trajectory execution, with frozen driving backbones.">
+<meta name="author" content="Ziming Liu">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ziming-liu.github.io/projects/actionTTT/">
+<link rel="icon" href="../../teasers/1662551546796.jpeg" type="image/jpeg">
+<link rel="stylesheet" href="../../css/style.css">
+<script src="../../js/main.js" defer></script>
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="ActionTTT: Geometry-Grounded Test-Time Training for Driving Action Models">
+<meta property="og:description" content="Physical self-supervision drives one lightweight-head update before execution: two head forward passes and one backward pass, without updating the driving backbone.">
+<meta property="og:url" content="https://ziming-liu.github.io/projects/actionTTT/">
+<meta property="og:image" content="https://ziming-liu.github.io/projects/actionTTT/figures/overview.png">
+<meta property="og:image:alt" content="ActionTTT framework with TrajTTT, DepthTTT, and PointAhead">
+</head>
+
+<body class="page--project">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="site-nav wrap" aria-label="Primary">
+    <a class="site-nav__brand" href="../../index.html">Ziming Liu</a>
+    <a href="../../index.html#news">News</a>
+    <a href="../../index.html#publications">Publications</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="project-hero">
+    <h1>ActionTTT: Geometry-Grounded Test-Time Training for Driving Action Models</h1>
+    <p class="project-hero__authors">
+      YiZhan Qu<sup>1,2,*,&Dagger;</sup> &middot;
+      <a href="../../index.html">Ziming Liu</a><sup>2,*,&dagger;</sup> &middot;
+      <a href="https://walker1126.github.io/" rel="noopener">Di Yang</a><sup>3</sup> &middot;
+      Qinghong Sun<sup>2</sup> &middot;
+      Leichen Wang<sup>2</sup> &middot;
+      Hao Sun<sup>2</sup> &middot;
+      <a href="https://guangyu-ryan.github.io/" rel="noopener">Guangyu Gao</a><sup>4</sup> &middot;
+      <a href="https://pi.cs.tsinghua.edu.cn/lab/people/jlxing/zh/" rel="noopener">Junliang Xing</a><sup>5</sup>
+    </p>
+    <p class="project-hero__meta">
+      <sup>1</sup>Tongji University &middot;
+      <sup>2</sup>Bosch Research &middot;
+      <sup>3</sup>University of Science and Technology of China
+    </p>
+    <p class="project-hero__meta">
+      <sup>4</sup>Beijing Institute of Technology &middot;
+      <sup>5</sup>Tsinghua University
+    </p>
+    <p class="project-hero__meta"><sup>*</sup>Equal contribution &middot; <sup>&dagger;</sup>Corresponding author</p>
+    <p class="project-hero__meta"><sup>&Dagger;</sup>Work completed during an internship at Bosch Research</p>
+    <p class="project-hero__meta">Preprint &middot; December 2026</p>
+    <ul class="linklist">
+      <li><a href="https://arxiv.org/abs/2612.11112" rel="noopener">arXiv</a></li>
+      <li><a href="https://arxiv.org/pdf/2612.11112" rel="noopener">Paper PDF</a></li>
+      <li><a href="#demo">Closed-loop demo</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#bibtex">BibTeX</a></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="overview-title">
+    <h2 id="overview-title">Physical Self-Supervision for Efficient Test-Time Training</h2>
+    <div class="prose">
+      <p><strong>ActionTTT turns physical trajectory&ndash;obstacle conflicts into a self-supervised loss
+        for test-time training.</strong> Before execution, vehicle-footprint clearance and time-to-collision
+        penalties drive one gradient update of a lightweight trajectory head, anchored to the pretrained
+        model's reference trajectory. The driving backbone stays frozen.</p>
+      <p>The head is trained offline through this same update, learning how to turn physical-loss gradients
+        into road-compliant trajectory corrections in one step. At test time, the training signal comes
+        from the estimated scene geometry, without ground-truth trajectories or post-execution rewards.</p>
+    </div>
+    <ul class="highlights">
+      <li><strong>Two head forward passes and one backward pass</strong> for trajectory correction.
+        No backbone fine-tuning or iterative waypoint optimization; adapted weights reset each frame.</li>
+      <li><strong>94.8 PDM Score on NAVSIM</strong> with camera and LiDAR input; 94.2 with cameras only.</li>
+      <li><strong>97.07 Driving Score and 89.6% success rate</strong> on the full 220-route Bench2Drive benchmark.</li>
+    </ul>
+  </section>
+
+  <section class="section" id="demo" aria-labelledby="demo-title">
+    <h2 id="demo-title">Closed-loop Demo on Bench2Drive</h2>
+    <figure class="figure">
+      <video controls playsinline preload="metadata" width="720" height="564"
+        poster="figures/demo-poster.jpg" aria-label="BridgeDrive baseline versus ActionTTT on Bench2Drive"
+        aria-describedby="demo-caption">
+        <source src="supplementary_video.mp4" type="video/mp4">
+        Your browser does not support embedded video. <a href="supplementary_video.mp4">Download the MP4 video</a>.
+      </video>
+      <figcaption id="demo-caption">
+        Closed-loop comparison of the frozen BridgeDrive baseline (top, orange) and ActionTTT (bottom, green),
+        with front-camera views and bird's-eye-view trajectories. The displayed scores refer to this
+        demonstration, not the aggregate benchmark results below.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="method" aria-labelledby="method-title">
+    <h2 id="method-title">From Physical Loss to a One-Step Weight Update</h2>
+    <figure class="figure">
+      <a href="figures/overview.png">
+        <img src="figures/overview.png" width="2400" height="1200" loading="lazy"
+          alt="ActionTTT pipeline: a physical self-supervised loss drives one trajectory-head weight update; DepthTTT and PointAhead supply metric obstacle geometry while the driving backbone stays frozen">
+      </a>
+      <figcaption>Physical self-supervision drives adaptation, rather than serving only as a trajectory score.
+        TrajTTT evaluates its loss on the initial trajectory, backpropagates once into the lightweight head,
+        and decodes the corrected trajectory. Offline training supervises this post-update output.</figcaption>
+    </figure>
+    <div class="prose mt-md">
+      <h3>A Physically Grounded Self-Supervised Loss</h3>
+      <p>The trajectory loss is a weighted sum of three terms, all computable before execution without
+        trajectory labels. Its geometric penalties measure conflicts in physical space and time,
+        rather than relying on indirect statistical proxies:</p>
+    </div>
+    <ul class="highlights">
+      <li><strong>Reference anchoring</strong> penalizes position and heading deviations from the frozen
+        model's trajectory, discouraging unnecessary changes to driving intent.</li>
+      <li><strong>Vehicle-footprint clearance</strong> penalizes obstacle distances below a safety margin
+        in meters. The check covers the vehicle body, not just its trajectory centerline.</li>
+      <li><strong>Time-to-collision</strong> penalizes forward-projected closing times below a minimum
+        threshold. Each future ego state is checked against obstacle points at the matching time.</li>
+    </ul>
+    <div class="prose">
+      <h3>Efficient Adaptation in Weight Space</h3>
+      <p>TrajTTT predicts an initial trajectory from frozen backbone features, takes one fixed-size
+        gradient step on this self-supervised loss, and runs the updated head again.
+        Trajectory correction therefore costs two head forward passes and one backward pass,
+        not repeated optimization of the full driving model. Gradients stop at the backbone features,
+        reference trajectory, and obstacle forecasts. Every frame starts from the learned head weights;
+        the adapted weights are discarded after decoding.</p>
+
+      <h3>Train Offline for the Test-Time Update</h3>
+      <p>A physical penalty identifies a conflict, but does not tell the vehicle how to stay in its lane
+        while resolving it. Offline training backpropagates through the one-step weight update and
+        supervises the resulting trajectory with expert examples. This teaches the head's
+        scene-conditioned parameter sensitivities to turn local obstacle repulsion into coordinated
+        corrections. Road compliance is learned through this post-update supervision, not imposed
+        by a hand-written road-boundary term in the test-time loss.</p>
+
+      <h3>Metric Geometry for Physical Self-Supervision</h3>
+      <p>For camera-only input, <strong>DepthTTT</strong> uses the same one-step protocol with a
+        self-supervised reprojection loss: vehicle odometry supplies metric scale, while HOG and SIFT
+        descriptors provide temporal correspondence feedback. Only the depth head adapts; its backbone
+        stays frozen. LiDAR can instead supply metric points directly.</p>
+      <p><strong>PointAhead</strong> forecasts those points over 0.5&ndash;4 seconds and stays fixed at
+        inference. These time-indexed obstacle fields let the trajectory loss account for moving
+        traffic, including space that departing vehicles will vacate.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="correction-title">
+    <h2 id="correction-title">Clearance Alone Is Not Enough</h2>
+    <figure class="figure">
+      <a href="figures/teaser.jpg">
+        <img src="figures/teaser.jpg" width="1600" height="1460" loading="lazy"
+          alt="NAVSIM example with camera frames and BEV trajectories: NeuPAN avoids obstacles but leaves the drivable area, while ActionTTT keeps the corrected trajectory in its lane">
+      </a>
+      <figcaption>In this NAVSIM example, output-space optimization with NeuPAN avoids the obstacle but leaves
+        the drivable area (DAC 0). ActionTTT's learned weight update retains lane compliance (DAC 100).
+        These are scene-level results.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="results" aria-labelledby="results-title">
+    <h2 id="results-title">Benchmark Results</h2>
+    <div class="prose">
+      <h3>NAVSIM v1</h3>
+      <p>Selected results on the <code>navtest</code> split (12,146 frames), evaluating four-second trajectories
+        in non-reactive simulation. All metrics below are higher-is-better. ActionTTT uses the DrivoR backbone;
+        the camera-only configuration is 0.6 PDMS below the camera&ndash;LiDAR configuration.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">NAVSIM v1 navtest: PDM Score, no-at-fault collision, and drivable area compliance</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Input</th><th scope="col">PDMS</th><th scope="col">NC</th><th scope="col">DAC</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>DrivoR</td><td>Camera</td><td>93.7</td><td>99.0</td><td>98.9</td></tr>
+          <tr class="row-ours"><td>ActionTTT</td><td>Camera</td><td>94.2</td><td>98.4</td><td>99.1</td></tr>
+          <tr class="row-ours"><td>ActionTTT</td><td>Camera + LiDAR</td><td>94.8</td><td>99.2</td><td>99.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose mt-md">
+      <p>NC: no-at-fault collision; DAC: drivable area compliance. Camera-only ActionTTT improves overall
+        PDMS and DAC over DrivoR, but not NC.</p>
+      <h3>Bench2Drive: All 220 Routes</h3>
+      <p>Closed-loop evaluation in CARLA. ActionTTT uses the BridgeDrive backbone with camera and LiDAR input.
+        Against the reproduced BridgeDrive baseline, it gains 1.24 Driving Score and 1.7 percentage points
+        in success rate.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Full Bench2Drive validation: Driving Score and success rate on 220 routes</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Driving Score</th><th scope="col">Success rate (%)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>BridgeDrive (reproduced)</td><td>95.83</td><td>87.9</td></tr>
+          <tr class="row-ours"><td>ActionTTT (BridgeDrive)</td><td>97.07</td><td>89.6</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="collision-title">
+    <h2 id="collision-title">Closed-loop Collision Reduction</h2>
+    <div class="prose">
+      <p><strong>Bench2Drive-C30</strong> is a 30-route high-risk subset selected from baseline collision
+        outcomes, not the full benchmark distribution. The results below average three CARLA runs per model
+        variant, one per seed. The mean collision factor is 1 for collision-free driving; higher is better.
+        Collision routes count routes with at least one collision, out of 30.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Bench2Drive-C30: three-seed means on 30 high-risk routes</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Driving Score</th><th scope="col">SR (%)</th><th scope="col">Collision factor</th><th scope="col">Collision routes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SimLingo</td><td>67.89</td><td>34.4</td><td>0.710</td><td>18.3</td></tr>
+          <tr class="row-ours"><td>ActionTTT (SimLingo)</td><td>71.28</td><td>40.0</td><td>0.756</td><td>16.0</td></tr>
+          <tr><td>BridgeDrive</td><td>87.56</td><td>73.3</td><td>0.904</td><td>6.3</td></tr>
+          <tr class="row-ours"><td>ActionTTT (BridgeDrive)</td><td>92.14</td><td>81.1</td><td>0.943</td><td>4.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="figure mt-lg">
+      <a href="figures/bench2drive.jpg">
+        <img src="figures/bench2drive.jpg" width="1600" height="1223" loading="lazy"
+          alt="BridgeDrive and TFv6 closed-loop examples on Bench2Drive, pairing camera frames with baseline and ActionTTT trajectories">
+      </a>
+      <figcaption>Qualitative Bench2Drive examples. Dashed orange trajectories show the baseline; solid green
+        trajectories show ActionTTT. Orange annotations mark baseline collision times. The inset Driving
+        Scores describe the individual examples.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="bibtex" aria-labelledby="bibtex-title">
+    <h2 id="bibtex-title">BibTeX</h2>
+    <div class="prose">
+      <details class="bibtex" open>
+        <summary>BibTeX</summary>
+<pre><code>@misc{qu2026actionttt,
+  title         = {ActionTTT: Geometry-Grounded Test-Time Training for Driving Action Models},
+  author        = {Qu, YiZhan and Liu, Ziming and Yang, Di and Sun, Qinghong and Wang, Leichen and Sun, Hao and Gao, Guangyu and Xing, Junliang},
+  year          = {2026},
+  eprint        = {2612.11112},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.11112}
+}</code></pre>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer wrap">
+  <p>&copy; <span id="year">2026</span> Ziming Liu</p>
+  <p><a href="../../index.html#publications">All publications</a></p>
+</footer>
+
+</body>
+</html>

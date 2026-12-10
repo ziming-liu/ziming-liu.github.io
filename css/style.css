@@ -579,6 +579,15 @@ a:focus-visible {
   border-radius: var(--radius);
 }
 
+.figure video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius);
+  background: #000000;
+}
+
 .figure figcaption {
   margin-top: 0.75rem;
   font-size: 0.9rem;
